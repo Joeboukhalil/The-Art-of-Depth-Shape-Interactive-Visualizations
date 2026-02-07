@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>XYZ Image Graph Mapping</title>
+<style>
+  body {
+    margin: 0;
+    background: #0a0a0a;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .controls {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+
+  input, button {
+    background: #222;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #333;
+  }
+
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/*">
+  <button id="download">Download (45°)</button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let points = [];
+let rotX = -0.5;
+let rotY = 0.5;
+
+function project3D(x, y, z) {
+  let dx = x * Math.cos(rotY) - z * Math.sin(rotY);
+  let dz = x * Math.sin(rotY) + z * Math.cos(rotY);
+
+  let dy = y * Math.cos(rotX) - dz * Math.sin(rotX);
+  dz = y * Math.sin(rotX) + dz * Math.cos(rotX);
+
+  const scale = 400 / (400 + dz);
+  return {
+    x: dx * scale + canvas.width / 2,
+    y: dy * scale + canvas.height / 2,
+    scale
+  };
+}
+
+function generatePoints(img) {
+  const temp = document.createElement("canvas");
+  const tctx = temp.getContext("2d");
+
+  const size = 180;
+  temp.width = size;
+  temp.height = size;
+
+  tctx.drawImage(img, 0, 0, size, size);
+  const data = tctx.getImageData(0, 0, size, size).data;
+
+  points = [];
+
+  for (let y = 0; y < size; y += 4) {
+    for (let x = 0; x < size; x += 4) {
+      const i = (y * size + x) * 4;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+
+      const brightness = (r + g + b) / 3;
+
+      const px = (x - size / 2) * 2;
+      const py = (y - size / 2) * 2;
+
+      const z =
+        Math.sin(px * 0.05) * 30 +
+        Math.cos(py * 0.05) * 30 +
+        brightness * 0.15;
+
+      points.push({ x: px, y: py, z, r, g, b });
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  points.sort((a, b) => b.z - a.z);
+
+  for (const p of points) {
+    const proj = project3D(p.x, p.y, p.z);
+    ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+    ctx.fillRect(proj.x, proj.y, proj.scale * 2, proj.scale * 2);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+// Upload
+document.getElementById("upload").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const img = new Image();
+  img.onload = () => generatePoints(img);
+  img.src = URL.createObjectURL(file);
+});
+
+// Drag rotation
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+function start(x, y) {
+  dragging = true;
+  lastX = x;
+  lastY = y;
+}
+
+function move(x, y) {
+  if (!dragging) return;
+  rotY += (x - lastX) * 0.005;
+  rotX += (y - lastY) * 0.005;
+  lastX = x;
+  lastY = y;
+}
+
+function end() {
+  dragging = false;
+}
+
+window.addEventListener("mousedown", e => start(e.clientX, e.clientY));
+window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
+window.addEventListener("mouseup", end);
+
+window.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  start(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchmove", e => {
+  const t = e.touches[0];
+  move(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchend", end);
+
+// Download at 45°
+document.getElementById("download").addEventListener("click", () => {
+  const oldX = rotX;
+  const oldY = rotY;
+
+  rotX = Math.PI / 4;
+  rotY = Math.PI / 4;
+
+  // draw one clean frame at 45°
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  points.sort((a, b) => b.z - a.z);
+  for (const p of points) {
+    const proj = project3D(p.x, p.y, p.z);
+    ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+    ctx.fillRect(proj.x, proj.y, proj.scale * 2, proj.scale * 2);
+  }
+
+  const link = document.createElement("a");
+  link.download = "xyz-graph-45deg.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+
+  // restore rotation
+  rotX = oldX;
+  rotY = oldY;
+});
+
+// Start
+draw();
+</script>
+
+</body>
+</html>

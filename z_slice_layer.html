@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Z Slice Layer Viewer</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b0b0b;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .controls {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+
+  input {
+    background: #222;
+    color: white;
+    padding: 8px;
+    border-radius: 6px;
+  }
+
+  .scene {
+    width: 100vw;
+    height: 100vh;
+    perspective: 900px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .stack {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    transform-style: preserve-3d;
+  }
+
+  .slice {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-style: preserve-3d;
+  }
+
+  .slice img {
+    width: 220px;
+    transform: translate(-50%, -50%);
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/*">
+</div>
+
+<div class="scene">
+  <div class="stack" id="stack"></div>
+</div>
+
+<script>
+const stack = document.getElementById("stack");
+const upload = document.getElementById("upload");
+
+const SLICE_COUNT = 30;
+const DEPTH = 200;
+
+let rotX = -15;
+let rotY = 20;
+
+function buildSlices(src) {
+  stack.innerHTML = "";
+
+  for (let i = 0; i < SLICE_COUNT; i++) {
+    const z = (i / SLICE_COUNT) * DEPTH - DEPTH / 2;
+    const depthFactor = i / SLICE_COUNT;
+
+    const slice = document.createElement("div");
+    slice.className = "slice";
+
+    const img = document.createElement("img");
+    img.src = src;
+
+    img.style.opacity = 0.15 + depthFactor * 0.6;
+    img.style.filter = `blur(${(1 - depthFactor) * 2}px)`;
+    img.style.transform += ` scale(${0.75 + depthFactor * 0.35})`;
+
+    slice.style.transform = `
+      translate3d(-50%, -50%, ${z}px)
+    `;
+
+    slice.appendChild(img);
+    stack.appendChild(slice);
+  }
+}
+
+// Drag rotation
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+function start(x, y) {
+  dragging = true;
+  lastX = x;
+  lastY = y;
+}
+
+function move(x, y) {
+  if (!dragging) return;
+  rotY += (x - lastX) * 0.3;
+  rotX -= (y - lastY) * 0.3;
+  lastX = x;
+  lastY = y;
+  updateRotation();
+}
+
+function end() {
+  dragging = false;
+}
+
+function updateRotation() {
+  stack.style.transform = `
+    rotateX(${rotX}deg)
+    rotateY(${rotY}deg)
+  `;
+}
+
+// Mouse
+window.addEventListener("mousedown", e => start(e.clientX, e.clientY));
+window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
+window.addEventListener("mouseup", end);
+
+// Touch
+window.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  start(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchmove", e => {
+  const t = e.touches[0];
+  move(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchend", end);
+
+// Upload
+upload.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => buildSlices(reader.result);
+  reader.readAsDataURL(file);
+});
+
+// Default placeholder
+buildSlices("https://dummyimage.com/400x400/888/fff.png&text=Upload+Image");
+updateRotation();
+</script>
+
+</body>
+</html>

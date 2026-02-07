@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Circular Depth Stack Viewer</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b0b0b;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .controls {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+
+  input[type="file"], button {
+    background: #222;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #333;
+  }
+
+  .scene {
+    width: 100vw;
+    height: 100vh;
+    perspective: 900px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .ring {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    transform-style: preserve-3d;
+  }
+
+  .slice {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: center center;
+    pointer-events: none;
+  }
+
+  .slice img {
+    width: 200px;
+    height: auto;
+    transform: translate(-50%, -50%);
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/*">
+  <button id="download">Download Image</button>
+</div>
+
+<div class="scene" id="scene">
+  <div class="ring" id="ring"></div>
+</div>
+
+<script>
+const ring = document.getElementById("ring");
+const upload = document.getElementById("upload");
+const downloadBtn = document.getElementById("download");
+
+let slices = [];
+const SLICE_COUNT = 28;
+const RADIUS = 120;
+let rotationY = 0;
+let rotationX = 0;
+
+function buildRing(src) {
+  ring.innerHTML = "";
+  slices = [];
+
+  for (let i = 0; i < SLICE_COUNT; i++) {
+    const angle = (360 / SLICE_COUNT) * i;
+    const depth = Math.cos((i / SLICE_COUNT) * Math.PI * 2);
+
+    const slice = document.createElement("div");
+    slice.className = "slice";
+
+    const img = document.createElement("img");
+    img.src = src;
+
+    img.style.opacity = 0.25 + (depth + 1) * 0.35;
+    img.style.transform += ` scale(${0.7 + (depth + 1) * 0.15})`;
+
+    slice.style.transform = `
+      rotateY(${angle}deg)
+      translateZ(${RADIUS}px)
+    `;
+
+    slice.appendChild(img);
+    ring.appendChild(slice);
+    slices.push(slice);
+  }
+}
+
+upload.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => buildRing(reader.result);
+  reader.readAsDataURL(file);
+});
+
+// Rotation controls
+let isDragging = false;
+let lastX = 0;
+let lastY = 0;
+
+function startDrag(x, y) {
+  isDragging = true;
+  lastX = x;
+  lastY = y;
+}
+
+function drag(x, y) {
+  if (!isDragging) return;
+  rotationY += (x - lastX) * 0.4;
+  rotationX -= (y - lastY) * 0.3;
+  lastX = x;
+  lastY = y;
+  updateRotation();
+}
+
+function endDrag() {
+  isDragging = false;
+}
+
+function updateRotation() {
+  ring.style.transform = `
+    rotateX(${rotationX}deg)
+    rotateY(${rotationY}deg)
+  `;
+}
+
+// Mouse
+window.addEventListener("mousedown", e => startDrag(e.clientX, e.clientY));
+window.addEventListener("mousemove", e => drag(e.clientX, e.clientY));
+window.addEventListener("mouseup", endDrag);
+
+// Touch
+window.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  startDrag(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchmove", e => {
+  const t = e.touches[0];
+  drag(t.clientX, t.clientY);
+});
+
+window.addEventListener("touchend", endDrag);
+
+// Download image
+downloadBtn.addEventListener("click", () => {
+  html2canvas(scene).then(canvas => {
+    const link = document.createElement("a");
+    link.download = "circular-depth-stack.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  });
+});
+
+// Default placeholder
+buildRing("https://dummyimage.com/400x400/888/fff.png&text=Upload+Image");
+</script>
+
+<!-- html2canvas -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+</body>
+</html>

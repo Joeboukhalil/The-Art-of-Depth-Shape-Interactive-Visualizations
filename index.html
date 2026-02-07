@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Art of Depth & Shape</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Roboto:wght@400&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #0a0a0a, #1a1a1a);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    margin: 40px 0 20px 0;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 3em;
+    background: linear-gradient(90deg, #ff8a00, #e52e71, #9d50bb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 10s ease infinite;
+  }
+
+  @keyframes gradientShift {
+    0% {background-position: 0%;}
+    50% {background-position: 100%;}
+    100% {background-position: 0%;}
+  }
+
+  header p {
+    font-size: 1.2em;
+    color: #bbb;
+    margin-top: 10px;
+  }
+
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 50px;
+    padding: 0 20px;
+  }
+
+  .card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    width: 280px;
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    transition: transform 0.4s, box-shadow 0.4s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover {
+    transform: translateY(-10px) scale(1.05);
+    box-shadow: 0 20px 50px rgba(255, 138, 0, 0.4);
+  }
+
+  .card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6em;
+    margin-bottom: 10px;
+    background: linear-gradient(120deg, #ff8a00, #e52e71);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .card p {
+    font-size: 0.95em;
+    color: #ddd;
+    padding: 0 10px;
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 10%, transparent 10%);
+    background-size: 20px 20px;
+    top: -50%;
+    left: -50%;
+    transform: rotate(45deg);
+    transition: all 0.4s;
+    z-index: 0;
+  }
+
+  .card:hover::after {
+    transform: rotate(0deg) scale(1.1);
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+    z-index: 1;
+    position: relative;
+  }
+
+  footer {
+    margin-top: 80px;
+    padding: 20px;
+    font-size: 0.9em;
+    color: #777;
+  }
+
+  @media (max-width: 900px) {
+    .cards {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>The Art of Depth & Shape</h1>
+  <p>Explore interactive visualizations that turn images into depth, structure, and form.</p>
+</header>
+
+<div class="cards">
+  <a href="circular_depth_stack.html">
+    <div class="card">
+      <h2>Circular Depth Stack</h2>
+      <p>Discover the depth of images as they rotate in a circular formation, blending art and perspective.</p>
+    </div>
+  </a>
+
+  <a href="xyz_image_graph_mapping.html">
+    <div class="card">
+      <h2>XYZ Image Graph Mapping</h2>
+      <p>Transform images into 3D-like XYZ graphs, exploring shapes and structure mathematically.</p>
+    </div>
+  </a>
+
+  <a href="z_slice_layer.html">
+    <div class="card">
+      <h2>Z Slice Layer</h2>
+      <p>View images as layered slices, revealing depth and dimension in a visually stunning way.</p>
+    </div>
+  </a>
+</div>
+
+<footer>
+  &copy; 2026 Joe Bou Khalil | Interactive Art & Visualization Projects
+</footer>
+
+</body>
+</html>
